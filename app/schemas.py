@@ -1,0 +1,133 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+
+
+class LinkAnalysisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=1, max_length=2048)
+
+
+class Brand(BaseModel):
+    name: str = ""
+    category: str = ""
+    summary: str = ""
+
+
+class Competitor(BaseModel):
+    name: str
+    website: HttpUrl | None = None
+    main_service: str = ""
+    target_market: str = ""
+    strengths: list[str] = Field(default_factory=list)
+    weaknesses_or_gaps: list[str] = Field(default_factory=list)
+    source: Literal["ai_generated_suggestion"] = "ai_generated_suggestion"
+
+
+class ComparisonRow(BaseModel):
+    aspect: str
+    your_brand: str = ""
+    competitors: dict[str, str] = Field(default_factory=dict)
+
+
+class CompetitorAnalysis(BaseModel):
+    brand_overview: str = ""
+    main_products_services: list[str] = Field(default_factory=list)
+    competitors: list[Competitor] = Field(default_factory=list)
+    comparison_table: list[ComparisonRow] = Field(default_factory=list)
+    strengths: list[str] = Field(default_factory=list)
+    opportunities: list[str] = Field(default_factory=list)
+
+
+Platform = Literal["Google", "Facebook", "Instagram", "LinkedIn", "X"]
+
+
+class SearchQuery(BaseModel):
+    query: str
+    platforms: list[Platform] = Field(default_factory=list)
+    intent: str = ""
+    business_relevance: str = ""
+    target_audience: str = ""
+
+
+class SupportingContent(BaseModel):
+    type: Literal["faq", "blog", "service_page", "industry_page", "location_page", "article"]
+    title: str
+    rationale: str = ""
+
+
+class SEOImprovements(BaseModel):
+    primary_keyword: str = ""
+    secondary_keywords: list[str] = Field(default_factory=list)
+    long_tail_keywords: list[str] = Field(default_factory=list)
+    business_keywords: list[str] = Field(default_factory=list)
+    recommended_title: str = ""
+    title_notes: str = ""
+    meta_description: str = ""
+    supporting_content: list[SupportingContent] = Field(default_factory=list)
+
+
+class Service(BaseModel):
+    name: str
+    description: str = ""
+    target_industry: str = ""
+    target_customer: str = ""
+    main_benefit: str = ""
+    source: Literal["website", "inferred"]
+
+
+class TargetAudience(BaseModel):
+    primary_audience: list[str] = Field(default_factory=list)
+    secondary_audience: list[str] = Field(default_factory=list)
+    industries: list[str] = Field(default_factory=list)
+    business_types: list[str] = Field(default_factory=list)
+    customer_profiles: list[str] = Field(default_factory=list)
+    geographic_focus: str | None = None
+    customer_needs: list[str] = Field(default_factory=list)
+    customer_challenges: list[str] = Field(default_factory=list)
+    customer_interests: list[str] = Field(default_factory=list)
+    recommended_marketing_segments: list[str] = Field(default_factory=list)
+
+
+class Analysis(BaseModel):
+    competitor_analysis: CompetitorAnalysis
+    target_search_queries: list[SearchQuery]
+    seo_improvements: SEOImprovements
+    top_services: list[Service]
+    target_audience: TargetAudience
+
+
+class Meta(BaseModel):
+    model: str = ""
+    provider: str = ""
+    prompt_version: str = "v1"
+    latency_ms: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    estimated_cost_usd: float = 0.0
+    cached: bool = False
+    content_quality: Literal["good", "thin"] = "good"
+    notes: list[str] = Field(default_factory=list)
+
+
+class SuccessResponse(BaseModel):
+    success: Literal[True] = True
+    website: str
+    brand: Brand
+    analysis: Analysis
+    meta: Meta
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    details: object | None = None
+
+
+class ErrorResponse(BaseModel):
+    success: Literal[False] = False
+    error: ErrorDetail
+
+
+class LLMOutput(Analysis):
+    """The strict, provider-independent model expected from an LLM."""

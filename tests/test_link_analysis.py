@@ -1,0 +1,37 @@
+import httpx
+import pytest
+import respx
+from fastapi.testclient import TestClient
+
+import app.main as main_module
+from app.main import app
+from app.services.analysis_service import AnalysisService
+from app.services.llm_service import MockLLMClient
+
+
+HTML = b'''<html><head><title>Acme Studio</title><meta name="description" content="A digital studio for businesses."></head>
+<body><main><h1>Digital studio</h1><p>We design websites and growth campaigns for businesses.</p></main></body></html>'''
+
+
+@pytest.fixture
+def client() -> TestClient:
+    main_module.analysis_service = AnalysisService(llm=MockLLMClient())
+    return TestClient(app)
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_success_and_cache(client: TestClient) -> None:
+    respx.get("https://example.com/").mock(return_value=httpx.Response(200, headers={"content-type": "text/html"}, content=HTML))
+    first = client.post("/link-analysis", json={"url": "https://example.com"})
+    second = client.post("/link-analysis", json={"url": "https://example.com"})
+    assert first.status_code == 200
+    assert len(first.json()["analysis"]["target_search_queries"]) == 5
+    assert second.json()["meta"]["cached"] is True
+
+
+def test_invalid_and_ssrf_errors(client: TestClient) -> None:
+    invalid = client.post("/link-analysis", json={"url": "ftp://example.com"})
+    blocked = client.post("/link-analysis", json={"url": "http://127.0.0.1"})
+    assert invalid.json()["error"]["code"] == "INVALID_URL"
+    assert blocked.json()["error"]["code"] == "BLOCKED_URL"

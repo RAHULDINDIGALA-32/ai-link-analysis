@@ -1,0 +1,48 @@
+import logging
+import uuid
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from app.exceptions import AppError
+from app.schemas import ErrorDetail, ErrorResponse, LinkAnalysisRequest, SuccessResponse
+from app.services.analysis_service import AnalysisService
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+logger = logging.getLogger(__name__)
+app = FastAPI(title="AI Link Analysis API", version="1.0.0")
+analysis_service = AnalysisService()
+
+
+def error_response(code: str, message: str, status: int, details: object | None = None) -> JSONResponse:
+    return JSONResponse(status_code=status, content=ErrorResponse(error=ErrorDetail(code=code, message=message, details=details)).model_dump(mode="json"))
+
+
+@app.exception_handler(AppError)
+async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+    return error_response(exc.code, exc.message, exc.status_code, exc.details)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    return error_response("INVALID_URL", "Request must contain a valid URL", 400, exc.errors())
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled request failure: %s", type(exc).__name__)
+    return error_response("INTERNAL_ERROR", "An unexpected error occurred", 500)
+
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/link-analysis", response_model=SuccessResponse)
+async def link_analysis(payload: LinkAnalysisRequest, request: Request) -> SuccessResponse:
+    request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+    logger.info("link-analysis request_id=%s", request_id)
+    bypass_cache = request.headers.get("Cache-Control", "").lower() == "no-cache"
+    return await analysis_service.analyze(payload.url, bypass_cache=bypass_cache)
