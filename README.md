@@ -6,11 +6,12 @@ FastAPI service that safely fetches a public website and returns validated compe
 
 | Item | Value |
 |---|---|
-| Live Demo | `https://drive.google.com/file/d/16HnwFGaXtI4Kg1ROZyYz_amoLK49wD0u/view` |
-| API Endpoint | `https://ai-link-analysis-api-zqpr.onrender.com/link-analysis` |
-| API Documentation | `https://ai-link-analysis-api-zqpr.onrender.com/docs` |
-| Health check | `https://ai-link-analysis-api-zqpr.onrender.com/health` |
-| Applicant | `RAHUL DINDIGALA` |
+| Live Demo | [https://drive.google.com/file/d/16HnwFGaXtI4Kg1ROZyYz_amoLK49wD0u/view](https://drive.google.com/file/d/16HnwFGaXtI4Kg1ROZyYz_amoLK49wD0u/view) |
+| API Endpoint | [https://ai-link-analysis-api-zqpr.onrender.com/link-analysis](https://ai-link-analysis-api-zqpr.onrender.com/link-analysis) |
+| API Documentation | [https://ai-link-analysis-api-zqpr.onrender.com/docs](https://ai-link-analysis-api-zqpr.onrender.com/docs) |
+| Health Check | [https://ai-link-analysis-api-zqpr.onrender.com/health](https://ai-link-analysis-api-zqpr.onrender.com/health) |
+| Applicant | **RAHUL DINDIGALA** |
+| Contact Email | **rahul.dindigala.dev@gmail.com** |
 
 ## Features
 
