@@ -34,3 +34,7 @@ class LLMError(AppError):
 
 class LLMInvalidOutput(AppError):
     code, status_code = "LLM_INVALID_OUTPUT", 502
+
+
+class RateLimited(AppError):
+    code, status_code = "RATE_LIMITED", 429

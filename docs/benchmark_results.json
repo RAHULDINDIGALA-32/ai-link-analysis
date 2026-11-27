@@ -1,0 +1,152 @@
+{
+  "status": "completed",
+  "pricing_as_of": "2026-11-27",
+  "measurement_label": "Measured metrics are from this run; pricing is provider-listed and cost is calculated from measured token usage.",
+  "sites": [
+    "https://www.shopify.com",
+    "https://github.com",
+    "https://stripe.com"
+  ],
+  "runs_per_site": 1,
+  "models": [
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "pricing_tier": "free_tier",
+      "status": "partial",
+      "calls": 3,
+      "successful_calls": 1,
+      "first_pass_json_rate": 0.3333,
+      "rule_pass_rate": 0.3333,
+      "latency_ms_p50": 6104.0,
+      "latency_ms_p95": 6104.0,
+      "input_tokens_total": 5364,
+      "output_tokens_total": 2060,
+      "estimated_cost_usd_total": 0.0,
+      "estimated_cost_usd_per_1000": 0.0,
+      "structural_quality": [
+        {
+          "ok": true,
+          "brand_named": true,
+          "competitor_count": 0,
+          "min_three_competitors": false,
+          "service_count": 5,
+          "supporting_content_count": 5,
+          "query_count": 5
+        }
+      ],
+      "errors": [
+        "LLMError: Gemini returned an unusable response",
+        "LLMError: Gemini returned an unusable response"
+      ],
+      "recommendation_score": 0.266673
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "pricing_tier": "free_tier",
+      "status": "partial",
+      "calls": 3,
+      "successful_calls": 2,
+      "first_pass_json_rate": 0.6667,
+      "rule_pass_rate": 0.3333,
+      "latency_ms_p50": 3323.5,
+      "latency_ms_p95": 3817.15,
+      "input_tokens_total": 4258,
+      "output_tokens_total": 5219,
+      "estimated_cost_usd_total": 0.0,
+      "estimated_cost_usd_per_1000": 0.0,
+      "structural_quality": [
+        {
+          "ok": false,
+          "reason": "ValidationError"
+        },
+        {
+          "ok": true,
+          "brand_named": true,
+          "competitor_count": 0,
+          "min_three_competitors": false,
+          "service_count": 5,
+          "supporting_content_count": 5,
+          "query_count": 5
+        }
+      ],
+      "errors": [
+        "LLMError: LLM provider rejected the request (HTTP 413): Request too large for model `openai/gpt-oss-20b` in organization `org_01jyhp5gqcfd7bsj548tcsryhm` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 8074, please reduce y"
+      ],
+      "recommendation_score": 0.38339
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "pricing_tier": "free_tier",
+      "status": "partial",
+      "calls": 3,
+      "successful_calls": 2,
+      "first_pass_json_rate": 0.6667,
+      "rule_pass_rate": 0.0,
+      "latency_ms_p50": 7118.5,
+      "latency_ms_p95": 7861.45,
+      "input_tokens_total": 4287,
+      "output_tokens_total": 6416,
+      "estimated_cost_usd_total": 0.0,
+      "estimated_cost_usd_per_1000": 0.0,
+      "structural_quality": [
+        {
+          "ok": false,
+          "reason": "ValidationError"
+        },
+        {
+          "ok": false,
+          "reason": "ValidationError"
+        }
+      ],
+      "errors": [
+        "LLMError: LLM provider request failed"
+      ],
+      "recommendation_score": 0.233373
+    },
+    {
+      "provider": "openrouter",
+      "model": "openrouter/free",
+      "pricing_tier": "free_tier",
+      "status": "partial",
+      "calls": 3,
+      "successful_calls": 2,
+      "first_pass_json_rate": 0.6667,
+      "rule_pass_rate": 0.0,
+      "latency_ms_p50": 38931.0,
+      "latency_ms_p95": 56902.2,
+      "input_tokens_total": 7478,
+      "output_tokens_total": 11534,
+      "estimated_cost_usd_total": 0.0,
+      "estimated_cost_usd_per_1000": 0.0,
+      "structural_quality": [
+        {
+          "ok": false,
+          "reason": "ValidationError"
+        },
+        {
+          "ok": false,
+          "reason": "ValidationError"
+        }
+      ],
+      "errors": [
+        "LLMError: openrouter returned an unusable response"
+      ],
+      "recommendation_score": 0.23335
+    }
+  ],
+  "recommendation": {
+    "status": "partial",
+    "primary": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b"
+    },
+    "fallback": {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    "basis": "Measured first-pass JSON validity, business-rule pass rate, and p50 latency. Providers with zero successful calls are excluded. Not a formal accuracy benchmark."
+  }
+}

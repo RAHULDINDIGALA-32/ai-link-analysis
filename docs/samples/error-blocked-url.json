@@ -1,0 +1,8 @@
+{
+  "success": false,
+  "error": {
+    "code": "BLOCKED_URL",
+    "message": "URL target is not a public website",
+    "details": null
+  }
+}

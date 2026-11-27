@@ -97,6 +97,16 @@ class SEOImprovements(BaseModel):
     meta_description: str = ""
     supporting_content: list[SupportingContent] = Field(default_factory=list)
 
+    @field_validator("recommended_title", mode="before")
+    @classmethod
+    def _limit_title(cls, value: Any) -> str:
+        return _clip_text(value, 60)
+
+    @field_validator("meta_description", mode="before")
+    @classmethod
+    def _limit_meta_description(cls, value: Any) -> str:
+        return _clip_text(value, 160)
+
 
 class Service(BaseModel):
     name: str
@@ -136,6 +146,7 @@ class Meta(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     estimated_cost_usd: float = 0.0
+    pricing_tier: Literal["free_tier", "paid_tier"] = "free_tier"
     cached: bool = False
     content_quality: Literal["good", "thin"] = "good"
     notes: list[str] = Field(default_factory=list)
@@ -180,6 +191,14 @@ _PLATFORM_ALIASES = {
     "twitter": "X",
     "x (twitter)": "X",
 }
+
+
+def _clip_text(value: Any, limit: int) -> str:
+    text = str(value or "").strip()
+    if len(text) <= limit:
+        return text
+    clipped = text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:.-")
+    return clipped or text[:limit].rstrip(" ,;:.-")
 
 
 def normalize_llm_payload(data: dict[str, Any]) -> dict[str, Any]:

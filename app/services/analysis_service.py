@@ -34,7 +34,7 @@ class AnalysisService:
         if platforms != {"Google", "Facebook", "Instagram", "LinkedIn", "X"}:
             raise LLMInvalidOutput("Search queries must cover all supported platforms")
         title = analysis.seo_improvements.recommended_title
-        if len(title) > 70 or len(analysis.seo_improvements.meta_description) > 180:
+        if len(title) > 60 or len(analysis.seo_improvements.meta_description) > 160:
             raise LLMInvalidOutput("SEO title or meta description is too long")
         return analysis
 
@@ -65,6 +65,6 @@ class AnalysisService:
         notes = ["competitors are AI-generated suggestions, not verified research"]
         if len(analysis.top_services) < 5:
             notes.append("fewer than five services were returned because fewer were clearly supported by the website content")
-        response = SuccessResponse(website=content.final_url, brand=brand, analysis=analysis, meta=Meta(model=result.provider_model or self.settings.llm_model, provider=self.settings.llm_provider, prompt_version=PROMPT_VERSION, latency_ms=int((time.perf_counter() - started) * 1000), input_tokens=result.input_tokens, output_tokens=result.output_tokens, estimated_cost_usd=estimate_cost(result.provider_model or self.settings.llm_model, result.input_tokens, result.output_tokens), content_quality=content.content_quality, notes=notes))
+        response = SuccessResponse(website=content.final_url, brand=brand, analysis=analysis, meta=Meta(model=result.provider_model or self.settings.llm_model, provider=self.settings.llm_provider, prompt_version=PROMPT_VERSION, latency_ms=int((time.perf_counter() - started) * 1000), input_tokens=result.input_tokens, output_tokens=result.output_tokens, estimated_cost_usd=estimate_cost(result.provider_model or self.settings.llm_model, result.input_tokens, result.output_tokens, self.settings.llm_pricing_tier), pricing_tier=self.settings.llm_pricing_tier, content_quality=content.content_quality, notes=notes))
         self.cache.set(key, response)
         return response

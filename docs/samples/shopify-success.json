@@ -1,0 +1,238 @@
+{
+  "success": true,
+  "website": "https://www.shopify.com/",
+  "brand": {
+    "name": "Shopify",
+    "category": "E-commerce Platform",
+    "summary": "Shopify is an all-in-one commerce platform that lets businesses build online stores, manage payments, fulfillment, international selling and AI-driven tools such as Sidekick, all from a single admin."
+  },
+  "analysis": {
+    "competitor_analysis": {
+      "brand_overview": "Shopify offers a unified solution for online retail, combining store building, payments, shipping, AI assistance and financing, targeting everyone from solo entrepreneurs to global enterprises.",
+      "main_products_services": [
+        "Online Store Builder",
+        "Payments & Checkout",
+        "Fulfillment & Shipping",
+        "Shopify Markets (international selling)",
+        "Shopify Capital (financing)",
+        "Sidekick AI Assistant",
+        "Shopify App Store"
+      ],
+      "competitors": [
+        {
+          "name": "BigCommerce",
+          "website": "https://www.bigcommerce.com/",
+          "main_service": "E-commerce platform",
+          "target_market": "SMBs and enterprise merchants",
+          "strengths": ["Robust B2B features", "Scalable architecture"],
+          "weaknesses_or_gaps": ["Higher pricing tiers", "Less extensive app ecosystem"],
+          "source": "ai_generated_suggestion"
+        },
+        {
+          "name": "WooCommerce",
+          "website": "https://woocommerce.com/",
+          "main_service": "WordPress e-commerce plugin",
+          "target_market": "Small to medium merchants using WordPress",
+          "strengths": ["Open-source flexibility", "Low entry cost"],
+          "weaknesses_or_gaps": ["Requires WordPress knowledge", "Limited native hosting"],
+          "source": "ai_generated_suggestion"
+        },
+        {
+          "name": "Magento",
+          "website": "https://magento.com/",
+          "main_service": "Enterprise e-commerce platform",
+          "target_market": "Large enterprises",
+          "strengths": ["Highly customizable", "Strong B2B capabilities"],
+          "weaknesses_or_gaps": ["Complex implementation", "Higher development costs"],
+          "source": "ai_generated_suggestion"
+        }
+      ],
+      "strengths": [
+        "AI-driven tools (Sidekick, Agentic Storefronts)",
+        "Largest app ecosystem (21,000+ apps)",
+        "Integrated payments and checkout (Shop Pay)",
+        "Global fulfillment and shipping tools",
+        "Financing via Shopify Capital"
+      ],
+      "opportunities": [
+        "Expanding AI features for merchandising",
+        "Deeper international market tools through Shopify Markets",
+        "Targeting B2B commerce with dedicated features"
+      ],
+      "comparison_table": [
+        {
+          "aspect": "Primary service",
+          "your_brand": "Online Store Builder, Payments & Checkout, Fulfillment & Shipping, Shopify Markets (international selling), Shopify Capital (financing), Sidekick AI Assistant, Shopify App Store",
+          "competitors": {
+            "BigCommerce": "E-commerce platform",
+            "WooCommerce": "WordPress e-commerce plugin",
+            "Magento": "Enterprise e-commerce platform"
+          }
+        }
+      ]
+    },
+    "target_search_queries": [
+      {
+        "query": "best AI-powered ecommerce platform",
+        "platforms": ["Google"],
+        "intent": "informational",
+        "business_relevance": "Highlights Shopify's AI capabilities to attract merchants seeking advanced tools",
+        "target_audience": "Entrepreneurs and tech-savvy merchants looking for AI integration"
+      },
+      {
+        "query": "how to start an online store with Shopify",
+        "platforms": ["Facebook"],
+        "intent": "educational/transactional",
+        "business_relevance": "Drives new merchant sign-ups by guiding beginners through store creation",
+        "target_audience": "Small business owners and first-time online sellers"
+      },
+      {
+        "query": "Shopify Sidekick AI assistant demo",
+        "platforms": ["Instagram"],
+        "intent": "informational",
+        "business_relevance": "Showcases AI assistant to increase adoption of Sidekick among existing merchants",
+        "target_audience": "Current Shopify merchants and developers interested in automation"
+      },
+      {
+        "query": "Shopify Capital loan eligibility",
+        "platforms": ["LinkedIn"],
+        "intent": "transactional",
+        "business_relevance": "Attracts growth-stage businesses seeking financing, promoting Shopify Capital",
+        "target_audience": "Scaling businesses and finance decision-makers"
+      },
+      {
+        "query": "Shopify checkout conversion rates compared",
+        "platforms": ["X"],
+        "intent": "comparative informational",
+        "business_relevance": "Leverages high conversion stats to position Shopify Checkout as a competitive advantage",
+        "target_audience": "E-commerce marketers and analysts"
+      }
+    ],
+    "seo_improvements": {
+      "primary_keyword": "Shopify ecommerce platform",
+      "secondary_keywords": ["AI ecommerce platform", "online store builder", "Shopify payments", "Shopify Sidekick"],
+      "long_tail_keywords": [
+        "how to use Shopify Sidekick AI for product listings",
+        "Shopify Markets international selling guide",
+        "Shopify Capital loan application process"
+      ],
+      "business_keywords": ["ecommerce solutions", "online retail software", "multichannel selling"],
+      "recommended_title": "Shopify – AI-Powered All-In-One Commerce Platform for Every Business",
+      "title_notes": "Includes primary keyword, brand name, AI focus and benefit of being all-in-one",
+      "meta_description": "Build and grow your business fast with Shopify's AI-driven commerce platform—online store builder, payments, fulfillment, international markets, and funding, all in one place.",
+      "supporting_content": [
+        {
+          "type": "blog",
+          "title": "How AI is Transforming Online Stores with Shopify Sidekick",
+          "rationale": "Targets the long-tail keyword about Sidekick, educates merchants on AI automation and improves topical relevance."
+        },
+        {
+          "type": "faq",
+          "title": "Shopify Capital: Frequently Asked Questions",
+          "rationale": "Answers common financing queries, supporting the transactional search intent and boosting authority for funding-related keywords."
+        },
+        {
+          "type": "service_page",
+          "title": "Shopify Markets – Sell Internationally with Built-In Tools",
+          "rationale": "Dedicated page for the international selling service, captures long-tail searches and highlights a key differentiator."
+        },
+        {
+          "type": "article",
+          "title": "Boost Checkout Conversions with Shop Pay and Shopify Checkout",
+          "rationale": "Provides data-driven insights on conversion benefits, aligning with comparative search queries about checkout performance."
+        }
+      ]
+    },
+    "top_services": [
+      {
+        "name": "Online Store Builder",
+        "description": "AI-assisted store creation with prebuilt themes and instant publishing",
+        "target_industry": "Retail & Consumer Goods",
+        "target_customer": "Entrepreneurs and SMB merchants",
+        "main_benefit": "Launch an online store in minutes without technical expertise",
+        "source": "website"
+      },
+      {
+        "name": "Shopify Payments & Checkout",
+        "description": "Integrated payment processing with Shop Pay that converts up to 50% higher than guest checkout",
+        "target_industry": "All ecommerce verticals",
+        "target_customer": "Merchants seeking fast, secure checkout",
+        "main_benefit": "Higher conversion rates and simplified payments",
+        "source": "website"
+      },
+      {
+        "name": "Shopify Markets",
+        "description": "Tools for international selling, including localized pricing, duties and built-in shipping",
+        "target_industry": "Brands expanding globally",
+        "target_customer": "Businesses targeting overseas customers",
+        "main_benefit": "Simplifies cross-border commerce",
+        "source": "website"
+      },
+      {
+        "name": "Shopify Capital",
+        "description": "Funding up to $2M with no equity taken, supporting growth initiatives",
+        "target_industry": "Growing ecommerce businesses",
+        "target_customer": "Merchants needing capital for inventory or marketing",
+        "main_benefit": "Access to flexible financing without diluting ownership",
+        "source": "website"
+      },
+      {
+        "name": "Sidekick AI Assistant",
+        "description": "AI-powered commerce assistant that automates tasks, suggests growth opportunities and answers shopper queries in chat",
+        "target_industry": "All ecommerce sectors",
+        "target_customer": "Tech-savvy merchants and agencies",
+        "main_benefit": "Reduces manual workload and accelerates growth",
+        "source": "website"
+      }
+    ],
+    "target_audience": {
+      "primary_audience": ["Entrepreneurs", "Small and medium-sized businesses", "Enterprise brands"],
+      "secondary_audience": ["Developers", "Marketing teams"],
+      "industries": ["Retail", "Consumer goods", "B2B wholesale", "Direct-to-consumer"],
+      "business_types": ["Online stores", "Brick-and-mortar retailers expanding online", "Marketplace sellers"],
+      "customer_profiles": [
+        "Startup founders launching first product",
+        "Growth-stage merchants scaling internationally",
+        "Established brands entering ecommerce"
+      ],
+      "geographic_focus": "Global",
+      "customer_needs": [
+        "Easy store setup",
+        "Integrated payments and checkout",
+        "International expansion tools",
+        "Funding for growth",
+        "Automation via AI"
+      ],
+      "customer_challenges": [
+        "Complex logistics and shipping",
+        "High cart abandonment",
+        "Technical integration overhead",
+        "Access to capital"
+      ],
+      "customer_interests": [
+        "AI tools for commerce",
+        "Multichannel selling",
+        "Fast checkout experiences",
+        "Scalable infrastructure"
+      ],
+      "recommended_marketing_segments": [
+        "AI-focused ecommerce startups",
+        "Enterprise retailers seeking a unified platform",
+        "B2B sellers needing international market capabilities"
+      ]
+    }
+  },
+  "meta": {
+    "model": "openai/gpt-oss-120b",
+    "provider": "groq",
+    "prompt_version": "v3",
+    "latency_ms": 11931,
+    "input_tokens": 3064,
+    "output_tokens": 1780,
+    "estimated_cost_usd": 0.0015276,
+    "pricing_tier": "paid_tier",
+    "cached": false,
+    "content_quality": "good",
+    "notes": ["competitors are AI-generated suggestions, not verified research"]
+  }
+}

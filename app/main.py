@@ -5,14 +5,17 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.config import get_settings
 from app.exceptions import AppError
 from app.schemas import ErrorDetail, ErrorResponse, LinkAnalysisRequest, SuccessResponse
 from app.services.analysis_service import AnalysisService
+from app.utils.rate_limit import SlidingWindowLimiter
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 app = FastAPI(title="AI Link Analysis API", version="1.0.0")
 analysis_service = AnalysisService()
+limiter = SlidingWindowLimiter(get_settings().rate_limit_per_minute)
 
 
 def error_response(code: str, message: str, status: int, details: object | None = None) -> JSONResponse:
@@ -34,6 +37,19 @@ async def validation_error_handler(_: Request, exc: RequestValidationError) -> J
 async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
     logger.exception("Unhandled request failure: %s", type(exc).__name__)
     return error_response("INTERNAL_ERROR", "An unexpected error occurred", 500)
+
+
+@app.middleware("http")
+async def rate_limit_link_analysis(request: Request, call_next):
+    if request.url.path.rstrip("/") == "/link-analysis" and request.method == "POST":
+        client_host = request.client.host if request.client else "unknown"
+        if not limiter.allow(client_host):
+            return error_response(
+                "RATE_LIMITED",
+                "Too many analysis requests from this address. Retry shortly.",
+                429,
+            )
+    return await call_next(request)
 
 
 @app.get("/health")

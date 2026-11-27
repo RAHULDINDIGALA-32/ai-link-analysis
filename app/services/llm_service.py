@@ -12,35 +12,55 @@ from app.exceptions import LLMError
 
 logger = logging.getLogger(__name__)
 
-# Provider pricing is intentionally kept as a small, dated registry. Free-tier
-# availability and model prices change; unknown models report an unknown cost.
+# Dated registry used for estimated_cost_usd. Prices are provider list rates
+# as of 2026-11-27. Unknown models report 0.0 rather than a guessed price.
+# Token pricing in USD per 1,000,000 (1M) tokens
 PRICING = {
-    "gemini-2.5-flash-lite": {
-        "input": 0.10,
-        "output": 0.40,
-        "source": "https://ai.google.dev/gemini-api/docs/pricing",
-    },
     "gemini-3.5-flash-lite": {
-        "input": 0.30,
-        "output": 2.50,
+        "free_tier": {"input": 0.0, "output": 0.0},
+        "paid_tier": {"input": 0.30, "output": 2.50},
         "source": "https://ai.google.dev/gemini-api/docs/pricing",
     },
-    "gemini-2.5-flash": {
-        "input": 0.30,
-        "output": 2.50,
-        "source": "https://ai.google.dev/gemini-api/docs/pricing",
-    },
-    "openai/gpt-oss-20b": {
-        "input": 0.075,
-        "output": 0.30,
+     "openai/gpt-oss-20b": {
+        "free_tier": {"input": 0.0, "output": 0.0},  # Rate-limited developer tier on Groq
+        "paid_tier": {"input": 0.075, "output": 0.30},
         "source": "https://console.groq.com/docs/model/openai/gpt-oss-20b",
     },
+    "openai/gpt-oss-120b": {
+        "free_tier": {
+            "input": 0.0,
+            "output": 0.0,
+        },  # Rate-limited developer tier on Groq
+        "paid_tier": {"input": 0.15, "output": 0.60},
+        "source": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+    },
     "openrouter/free": {
-        "input": 0.0,
-        "output": 0.0,
-        "source": "https://openrouter.ai/collections/free-models",
+        "free_tier": {"input": 0.0, "output": 0.0},
+        "paid_tier": {
+            "input": 0.0,
+            "output": 0.0,
+        },  # Rate-limited (20 RPM / 50 RPD free; 1,000 RPD with $10+ credit)
+        "source": "https://openrouter.ai",
     },
 }
+
+
+# The three models compared for the assignment. Defaults for the app and benchmark.
+COMPARISON_MODELS = {
+    "gemini": "gemini-3.5-flash-lite",
+    "groq": "openai/gpt-oss-20b",
+    "openrouter": "openrouter/free",
+}
+
+# Benchmark candidates.  Groq intentionally includes both model sizes so the
+# recommendation compares speed/cost/quality trade-offs rather than silently
+# selecting one model.
+BENCHMARK_MODELS = (
+    ("gemini", "gemini-3.5-flash-lite"),
+    ("groq", "openai/gpt-oss-20b"),
+    ("groq", "openai/gpt-oss-120b"),
+    ("openrouter", "openrouter/free"),
+)
 
 
 def _schema_skeleton(node: Any) -> Any:
@@ -93,11 +113,29 @@ def with_output_shape(system: str, schema: dict) -> str:
     )
 
 
-def estimate_cost(model: str, input_tokens: int, output_tokens: int) -> float:
-    price = PRICING.get(model)
-    if not price:
+def _price_for_model(model: str) -> dict | None:
+    if model in PRICING:
+        return PRICING[model]
+    for key, price in PRICING.items():
+        if key in model:
+            return price
+    return None
+
+
+def estimate_cost(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    pricing_tier: str = "free_tier",
+) -> float:
+    price = _price_for_model(model)
+    if not price or pricing_tier not in {"free_tier", "paid_tier"}:
         return 0.0
-    return (input_tokens * price["input"] + output_tokens * price["output"]) / 1_000_000
+    tier_price = price[pricing_tier]
+    return (
+        input_tokens * tier_price["input"]
+        + output_tokens * tier_price["output"]
+    ) / 1_000_000
 
 
 @dataclass
@@ -235,7 +273,9 @@ class GeminiClient:
         if not self.settings.gemini_api_key:
             raise LLMError("Gemini API key is not configured")
         payload = {
-            "systemInstruction": {"parts": [{"text": with_output_shape(system, schema)}]},
+            "systemInstruction": {
+                "parts": [{"text": with_output_shape(system, schema)}]
+            },
             "contents": [{"role": "user", "parts": [{"text": user}]}],
             "generationConfig": {
                 "responseMimeType": "application/json",
@@ -314,9 +354,7 @@ class ChatCompletionsClient:
             message = body["choices"][0]["message"].get("content") or ""
             if isinstance(message, list):
                 message = "".join(
-                    item.get("text", "")
-                    for item in message
-                    if isinstance(item, dict)
+                    item.get("text", "") for item in message if isinstance(item, dict)
                 )
             usage = body.get("usage", {})
             return LLMResult(
@@ -343,7 +381,9 @@ async def _post_with_retry(
     for attempt in range(settings.llm_max_retries + 1):
         started = time.perf_counter()
         try:
-            async with httpx.AsyncClient(timeout=settings.llm_timeout_seconds) as client:
+            async with httpx.AsyncClient(
+                timeout=settings.llm_timeout_seconds
+            ) as client:
                 response = await client.post(url, headers=headers, json=payload)
             if response.status_code == 429 or response.status_code >= 500:
                 response.raise_for_status()

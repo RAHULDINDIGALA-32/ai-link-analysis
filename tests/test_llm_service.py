@@ -9,6 +9,7 @@ from app.services.analysis_service import AnalysisService
 from app.services.llm_service import (
     ChatCompletionsClient,
     GeminiClient,
+    estimate_cost,
     get_llm_client,
 )
 from app.exceptions import LLMError
@@ -70,6 +71,18 @@ def _payload() -> dict:
             "recommended_marketing_segments": [],
         },
     }
+
+
+def test_estimate_cost_is_zero_for_free_tier_candidates() -> None:
+    assert estimate_cost("openai/gpt-oss-20b", 3064, 1780) == 0.0
+    assert estimate_cost("openai/gpt-oss-120b", 3064, 1780) == 0.0
+    assert estimate_cost("gemini-3.5-flash-lite", 3064, 1780) == 0.0
+    assert estimate_cost("openrouter/free", 3064, 1780) == 0.0
+
+
+def test_estimate_cost_supports_paid_tier_registry() -> None:
+    assert estimate_cost("openai/gpt-oss-120b", 3064, 1780, "paid_tier") == pytest.approx(0.0015276)
+    assert estimate_cost("gemini-3.5-flash-lite", 3064, 1780, "paid_tier") == pytest.approx(0.0053692)
 
 
 def test_missing_supporting_content_title_is_accepted() -> None:

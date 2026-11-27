@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -6,8 +7,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_name: str = "AI Link Analysis API"
-    llm_provider: str = "gemini"
-    llm_model: str = "gemini-3.5-flash-lite"
+    llm_provider: str = "groq"
+    llm_model: str = "openai/gpt-oss-20b"
+    llm_pricing_tier: Literal["free_tier", "paid_tier"] = "free_tier"
     gemini_api_key: str | None = Field(
         default=None,
         validation_alias=AliasChoices(
@@ -26,9 +28,10 @@ class Settings(BaseSettings):
     max_redirects: int = 3
     max_content_tokens: int = 5_500
     cache_ttl_seconds: int = 900
+    rate_limit_per_minute: int = 10
     log_level: str = "INFO"
     allowed_ports: tuple[int, ...] = (80, 443)
-    pricing_as_of: str = "2026-11-21"
+    pricing_as_of: str = "2026-11-27"
     model_config = SettingsConfigDict(
         env_file=".env",
         env_prefix="",

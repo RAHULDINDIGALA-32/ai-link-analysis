@@ -39,3 +39,15 @@ def test_invalid_and_ssrf_errors(client: TestClient) -> None:
     blocked = client.post("/link-analysis", json={"url": "http://127.0.0.1"})
     assert invalid.json()["error"]["code"] == "INVALID_URL"
     assert blocked.json()["error"]["code"] == "BLOCKED_URL"
+
+
+def test_rate_limit_returns_envelope(client: TestClient, monkeypatch) -> None:
+    from app.utils.rate_limit import SlidingWindowLimiter
+    import app.main as module
+
+    monkeypatch.setattr(module, "limiter", SlidingWindowLimiter(1))
+    first = client.post("/link-analysis", json={"url": "ftp://example.com"})
+    second = client.post("/link-analysis", json={"url": "ftp://example.com"})
+    assert first.status_code == 400
+    assert second.status_code == 429
+    assert second.json()["error"]["code"] == "RATE_LIMITED"
