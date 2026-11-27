@@ -1,16 +1,16 @@
 # AI Link Analysis API
 
-FastAPI service that safely fetches a public website and returns validated competitor, search-query, SEO, service, and target-audience analysis. This implementation follows the [Python Practical Test](https://github.com/chivoxai/practical-test/blob/main/link-analysis.md).
+FastAPI service that safely fetches a public website and returns validated competitor, search-query, SEO, service, and target-audience analysis. This implementation follows the [AI Link Analysis](https://github.com/chivoxai/practical-test/blob/main/link-analysis.md).
 
-## Submission placeholders
+## Submission Details
 
 | Item | Value |
 |---|---|
-| Live API | `[DEPLOYED_API_URL]` |
-| Swagger UI | `[DEPLOYED_API_URL]/docs` |
-| Health check | `[DEPLOYED_API_URL]/health` |
-| Repository | `[PUBLIC_GITHUB_REPOSITORY_URL]` |
-| Applicant | `[FULL_NAME]` |
+| Live Demo | `https://drive.google.com/file/d/16HnwFGaXtI4Kg1ROZyYz_amoLK49wD0u/view` |
+| API Endpoint | `https://ai-link-analysis-api-zqpr.onrender.com/link-analysis` |
+| API Documentation | `https://ai-link-analysis-api-zqpr.onrender.com/docs` |
+| Health check | `https://ai-link-analysis-api-zqpr.onrender.com/health` |
+| Applicant | `RAHUL DINDIGALA` |
 
 ## Features
 
@@ -62,10 +62,21 @@ Configure provider credentials only in `.env` or deployment secrets:
 LLM_PROVIDER=groq
 LLM_MODEL=openai/gpt-oss-20b
 LLM_PRICING_TIER=free_tier
-LLM_MAX_OUTPUT_TOKENS=4096
 GROQ_API_KEY=[GROQ_API_KEY]
 GEMINI_API_KEY=[GEMINI_API_KEY]
 OPENROUTER_API_KEY=[OPENROUTER_API_KEY]
+OPENROUTER_HTTP_REFERER=http://localhost:4000
+OPENROUTER_APP_NAME=AI Link Analysis
+LLM_MAX_OUTPUT_TOKENS=4096
+LLM_MAX_RETRIES=2
+LLM_TIMEOUT_SECONDS=60
+FETCH_TIMEOUT_SECONDS=15
+MAX_RESPONSE_BYTES=2000000
+MAX_REDIRECTS=3
+MAX_CONTENT_TOKENS=5500
+CACHE_TTL_SECONDS=900
+RATE_LIMIT_PER_MINUTE=10
+LOG_LEVEL=INFO
 ```
 
 Start locally with `uvicorn app.main:app --host 0.0.0.0 --port 4000`.
@@ -151,7 +162,9 @@ Run the comparison with:
 .venv\Scripts\python.exe scripts/benchmark_llms.py --sites https://www.shopify.com https://github.com https://stripe.com https://www.airbnb.com https://www.canva.com --groq-model openai/gpt-oss-20b --groq-model openai/gpt-oss-120b --output docs/benchmark_results.json
 ```
 
-The sanitized result is stored in [`docs/benchmark_results.json`](docs/benchmark_results.json). Raw provider error details are intentionally not committed.
+The sanitized result is stored in **[Benchmark Results](docs/benchmark_results.json)**.
+
+Screenshots and verification evidence are available in **[Screenshots & Verification Evidence](docs/screenshots/)**.
 
 ## Cost optimization
 
@@ -170,20 +183,3 @@ Tests cover URL/SSRF validation, extraction, schema contracts, provider adapters
 Build with `docker build -t ai-link-analysis .` and run with `docker run --rm -p 4000:4000 --env-file .env ai-link-analysis`. `render.yaml` provides the Render configuration. Set provider keys as platform secrets.
 
 After deployment verify `[DEPLOYED_API_URL]/`, `/health`, `/docs`, a successful Shopify analysis, and a blocked `http://127.0.0.1` request.
-
-## Manual submission checklist
-
-- [ ] Run the test suite from a clean environment.
-- [ ] Rerun the benchmark after confirming provider quotas and review the sanitized metrics.
-- [ ] Manually score at least three successful outputs from 1–5 for brand accuracy, grounded services, competitor relevance, SEO usefulness, and audience fit.
-- [ ] Capture Swagger, welcome, health, successful analysis, blocked URL, and test screenshots in `docs/screenshots/`.
-- [ ] Deploy the API and replace all submission placeholders.
-- [ ] Confirm `.env`, API keys, and private URLs are absent from Git history.
-- [ ] Complete the assignment’s social verification steps.
-- [ ] Email `hr@chivoxai.com` with name, live demo, repository, phone, location, discussion slot, LinkedIn, and Instagram links.
-
-## Known limitations
-
-Competitors are AI-generated suggestions, not verified research. OpenRouter free routing may vary by underlying model. Free-tier quotas and latency are provider-dependent. The benchmark sample is small and partial.
-
-See [docs/llm-research.md](docs/llm-research.md) and [docs/manual-verification.md](docs/manual-verification.md) for supporting documentation.
