@@ -1,4 +1,5 @@
 import json
+import re
 from dataclasses import dataclass, field
 from urllib.parse import urljoin, urlsplit
 
@@ -82,7 +83,15 @@ class WebsiteExtractor:
     def _parse(start_url: str, final_url: str, domain: str, body: bytes) -> ExtractedContent:
         soup = BeautifulSoup(body, "lxml")
         result = ExtractedContent(start_url, final_url, domain, language=(soup.html.get("lang") if soup.html else None))
-        result.title = soup.title.get_text(" ", strip=True) if soup.title else ""
+        raw_title = soup.title.get_text(" ", strip=True) if soup.title else ""
+        title_parts = []
+        seen_title_parts: set[str] = set()
+        for part in re.split(r"\s*[·•|]\s*", raw_title):
+            cleaned_part = part.strip()
+            if cleaned_part and cleaned_part.casefold() not in seen_title_parts:
+                title_parts.append(cleaned_part)
+                seen_title_parts.add(cleaned_part.casefold())
+        result.title = " · ".join(title_parts)
         for script in soup.find_all("script", type="application/ld+json"):
             try:
                 data = json.loads(script.string or script.get_text())

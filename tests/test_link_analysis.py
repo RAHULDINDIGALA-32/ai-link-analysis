@@ -26,7 +26,11 @@ async def test_success_and_cache(client: TestClient) -> None:
     first = client.post("/link-analysis", json={"url": "https://example.com"})
     second = client.post("/link-analysis", json={"url": "https://example.com"})
     assert first.status_code == 200
-    assert len(first.json()["analysis"]["target_search_queries"]) == 5
+    body = first.json()
+    assert body["brand"]["name"] == "Acme Studio"
+    assert {"competitor_analysis", "target_search_queries", "seo_improvements", "top_services", "target_audience"} <= set(body["analysis"])
+    assert {"model", "provider", "latency_ms", "input_tokens", "output_tokens", "estimated_cost_usd"} <= set(body["meta"])
+    assert len(body["analysis"]["target_search_queries"]) == 5
     assert second.json()["meta"]["cached"] is True
 
 

@@ -21,6 +21,7 @@ def error_response(code: str, message: str, status: int, details: object | None 
 
 @app.exception_handler(AppError)
 async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+    logger.warning("Application error code=%s message=%s", exc.code, exc.message)
     return error_response(exc.code, exc.message, exc.status_code, exc.details)
 
 

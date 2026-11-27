@@ -1,10 +1,10 @@
-import asyncio
+import json
 import time
 
 from app.config import Settings, get_settings
-from app.exceptions import LLMError, LLMInvalidOutput
+from app.exceptions import LLMInvalidOutput
 from app.prompts.analysis_prompt import PROMPT_VERSION, build_prompts, schema_description
-from app.schemas import Analysis, Brand, Meta, SuccessResponse
+from app.schemas import Analysis, Brand, LLMOutput, Meta, SuccessResponse, normalize_llm_payload
 from app.services.competitor_service import post_process
 from app.services.llm_service import LLMClient, estimate_cost, get_llm_client
 from app.services.website_extractor import WebsiteExtractor
@@ -20,9 +20,10 @@ class AnalysisService:
         self.cache = TTLCache(self.settings.cache_ttl_seconds)
 
     @staticmethod
-    def _validate(data: dict) -> Analysis:
+    def _validate(data: dict) -> LLMOutput:
+        data = normalize_llm_payload(data)
         try:
-            analysis = Analysis.model_validate(data)
+            analysis = LLMOutput.model_validate(data)
         except Exception as exc:
             raise LLMInvalidOutput("LLM output did not match the response schema", str(exc)) from exc
         if len(analysis.target_search_queries) != 5:
@@ -47,13 +48,23 @@ class AnalysisService:
         system, user = build_prompts(content)
         result = await self.llm.generate_json(system, user, schema_description())
         try:
-            analysis = self._validate(result.data)
+            output = self._validate(result.data)
         except LLMInvalidOutput as error:
-            repair = f"Repair this JSON to satisfy the schema. Validation error: {error.message}\nJSON: {result.data}"
+            details = error.details or error.message
+            repair = (
+                "Repair this JSON so every supporting_content item has type, title, and rationale. "
+                f"Validation error: {details}\nJSON: {json.dumps(result.data, default=str)}"
+            )
             repaired = await self.llm.generate_json(system, repair, schema_description())
-            analysis = self._validate(repaired.data)
+            output = self._validate(repaired.data)
             result = repaired
-        analysis = post_process(analysis, content.final_url, content.title)
-        response = SuccessResponse(website=content.final_url, brand=Brand(name=content.title), analysis=analysis, meta=Meta(model=self.settings.llm_model, provider=self.settings.llm_provider, prompt_version=PROMPT_VERSION, latency_ms=int((time.perf_counter() - started) * 1000), input_tokens=result.input_tokens, output_tokens=result.output_tokens, estimated_cost_usd=estimate_cost(self.settings.llm_model, result.input_tokens, result.output_tokens), content_quality=content.content_quality, notes=["competitors are AI-generated suggestions, not verified research"]))
+        analysis = post_process(Analysis.model_validate(output.model_dump(exclude={"brand"})), content.final_url, content.title)
+        brand = output.brand
+        if not brand.name:
+            brand = Brand(name=content.title, summary=content.meta_description)
+        notes = ["competitors are AI-generated suggestions, not verified research"]
+        if len(analysis.top_services) < 5:
+            notes.append("fewer than five services were returned because fewer were clearly supported by the website content")
+        response = SuccessResponse(website=content.final_url, brand=brand, analysis=analysis, meta=Meta(model=result.provider_model or self.settings.llm_model, provider=self.settings.llm_provider, prompt_version=PROMPT_VERSION, latency_ms=int((time.perf_counter() - started) * 1000), input_tokens=result.input_tokens, output_tokens=result.output_tokens, estimated_cost_usd=estimate_cost(result.provider_model or self.settings.llm_model, result.input_tokens, result.output_tokens), content_quality=content.content_quality, notes=notes))
         self.cache.set(key, response)
         return response

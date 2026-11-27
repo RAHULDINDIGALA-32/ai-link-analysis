@@ -25,7 +25,17 @@ Copy-Item .env.example .env
 uvicorn app.main:app --host 0.0.0.0 --port 4000
 ```
 
-Open `http://localhost:4000/docs`. The default `mock` provider is safe for local contract testing. Set `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4.1-mini`, and `OPENAI_API_KEY` for a real provider call.
+Open `http://localhost:4000/docs`. Set `LLM_PROVIDER` to `gemini`, `groq`, or `openrouter` and provide the matching environment key. `mock` remains available only for offline tests.
+
+Providers are asked for JSON objects only (`responseMimeType=application/json` on Gemini, `response_format=json_object` on Groq/OpenRouter). The output shape is described in the prompt. Pydantic then validates and fills omissions such as a missing `supporting_content.title`. Native provider JSON Schema APIs are not used because Gemini, Groq, and OpenRouter each reject a typical Pydantic schema.
+
+Supported provider examples:
+
+| Provider | Example model | Environment key | API mode |
+|---|---|---|---|
+| Gemini | `gemini-3.5-flash-lite` | `GEMINI_API_KEY` | `generateContent` JSON MIME |
+| Groq | `openai/gpt-oss-20b` | `GROQ_API_KEY` | Chat Completions JSON object |
+| OpenRouter | `openrouter/free` | `OPENROUTER_API_KEY` | Chat Completions JSON object |
 
 ## API
 
@@ -41,14 +51,15 @@ No headless browser is used, so JS-only pages may return `INSUFFICIENT_CONTENT` 
 
 ## LLM research and benchmark status
 
-Official pricing checked 2026-11-21:
+Official provider pricing and capabilities checked 2026-11-27:
 
 | Candidate | Input / 1M | Output / 1M | Status |
 |---|---:|---:|---|
-| Gemini 2.5 Flash | $0.30 | $2.50 | Pricing researched; not benchmarked |
-| GPT-4.1 mini | $0.40 | $1.60 | Pricing researched; not benchmarked |
+| Gemini 3.5 Flash Lite | $0.30 | $2.50 | Pricing researched; benchmark when key is available |
+| Groq `openai/gpt-oss-20b` | $0.075 | $0.30 | Pricing researched; benchmark when key is available |
+| OpenRouter free route | $0.00 | $0.00 | Free route is rate-limited; benchmark when key is available |
 
-Sources: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini). `scripts/benchmark_llms.py` reports `not_run` until keys and a varied corpus are supplied; no latency, accuracy, or winner is fabricated. Gemini is the estimated cost-first candidate and GPT-4.1 mini the fallback, pending measurement.
+Sources: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Groq API reference](https://console.groq.com/docs/api-reference), [Groq structured outputs](https://console.groq.com/docs/structured-outputs), [OpenRouter free models](https://openrouter.ai/collections/free-models). `scripts/benchmark_llms.py` measures first-pass JSON validity, rule-pass rate, p50/p95 latency, token usage, calculated cost, and recommends a primary plus different-provider fallback. It will never claim a winner without measured calls.
 
 ## Tests and manual verification
 
@@ -56,7 +67,7 @@ Sources: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [GPT-4
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-Recommended manual runs: start Uvicorn and call `/health` and `/docs`; POST a real public HTML site with the mock provider; verify five queries, all five platforms, and cache/no-cache behavior; exercise localhost, metadata IP, unreachable, and PDF URLs; then run three site categories with a local untracked provider key and inspect grounding/labels. Never commit keys.
+Recommended manual runs: start Uvicorn and call `/health` and `/docs`; POST GitHub and two other public HTML sites with each configured provider; verify the brand, competitor analysis, five site-specific queries, SEO, services, audience, token/cost/latency metadata, and cache/no-cache behavior; exercise localhost, metadata IP, unreachable, and PDF URLs; then run `python scripts/benchmark_llms.py --sites https://github.com https://www.shopify.com https://stripe.com`. Never commit keys. Free routes can be rate-limited, so treat failures as measured availability constraints rather than zero-cost reliability.
 
 ## Docker
 

@@ -1,6 +1,7 @@
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import field_validator, model_validator
 
 
 class LinkAnalysisRequest(BaseModel):
@@ -23,6 +24,15 @@ class Competitor(BaseModel):
     weaknesses_or_gaps: list[str] = Field(default_factory=list)
     source: Literal["ai_generated_suggestion"] = "ai_generated_suggestion"
 
+    @field_validator("website", mode="before")
+    @classmethod
+    def _normalize_website(cls, v):
+        if not v:
+            return None
+        if isinstance(v, str) and not v.startswith(("http://", "https://")):
+            return f"https://{v}"
+        return v
+
 
 class ComparisonRow(BaseModel):
     aspect: str
@@ -30,13 +40,16 @@ class ComparisonRow(BaseModel):
     competitors: dict[str, str] = Field(default_factory=dict)
 
 
-class CompetitorAnalysis(BaseModel):
+class CompetitorAnalysisCore(BaseModel):
     brand_overview: str = ""
     main_products_services: list[str] = Field(default_factory=list)
     competitors: list[Competitor] = Field(default_factory=list)
-    comparison_table: list[ComparisonRow] = Field(default_factory=list)
     strengths: list[str] = Field(default_factory=list)
     opportunities: list[str] = Field(default_factory=list)
+
+
+class CompetitorAnalysis(CompetitorAnalysisCore):
+    comparison_table: list[ComparisonRow] = Field(default_factory=list)
 
 
 Platform = Literal["Google", "Facebook", "Instagram", "LinkedIn", "X"]
@@ -51,9 +64,27 @@ class SearchQuery(BaseModel):
 
 
 class SupportingContent(BaseModel):
-    type: Literal["faq", "blog", "service_page", "industry_page", "location_page", "article"]
-    title: str
+    model_config = ConfigDict(populate_by_name=True)
+    type: Literal[
+        "faq", "blog", "service_page", "industry_page", "location_page", "article"
+    ] = "article"
+    title: str = Field(
+        default="",
+        validation_alias=AliasChoices("title", "heading", "name", "topic"),
+    )
     rationale: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ensure_title(cls, value: Any) -> Any:
+        if not isinstance(value, dict):
+            return value
+        title = value.get("title") or value.get("heading") or value.get("name") or value.get("topic")
+        if not title:
+            kind = str(value.get("type") or "article").replace("_", " ").title()
+            title = kind
+        value = {**value, "title": title}
+        return value
 
 
 class SEOImprovements(BaseModel):
@@ -73,7 +104,7 @@ class Service(BaseModel):
     target_industry: str = ""
     target_customer: str = ""
     main_benefit: str = ""
-    source: Literal["website", "inferred"]
+    source: Literal["website", "inferred"] = "inferred"
 
 
 class TargetAudience(BaseModel):
@@ -129,5 +160,50 @@ class ErrorResponse(BaseModel):
     error: ErrorDetail
 
 
-class LLMOutput(Analysis):
-    """The strict, provider-independent model expected from an LLM."""
+class LLMOutput(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    brand: Brand = Field(default_factory=Brand)
+    competitor_analysis: CompetitorAnalysisCore
+    target_search_queries: list[SearchQuery]
+    seo_improvements: SEOImprovements
+    top_services: list[Service]
+    target_audience: TargetAudience
+
+
+_PLATFORM_ALIASES = {
+    "google": "Google",
+    "google search": "Google",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "linkedin": "LinkedIn",
+    "x": "X",
+    "twitter": "X",
+    "x (twitter)": "X",
+}
+
+
+def normalize_llm_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Unwrap common envelopes and fill omissions before strict validation."""
+    if not isinstance(data, dict):
+        return data
+    if isinstance(data.get("analysis"), dict):
+        data = {
+            **data["analysis"],
+            **({"brand": data["brand"]} if isinstance(data.get("brand"), dict) else {}),
+        }
+    elif isinstance(data.get("data"), dict):
+        data = data["data"]
+
+    queries = data.get("target_search_queries")
+    if isinstance(queries, list):
+        normalized_queries = []
+        for query in queries:
+            if not isinstance(query, dict):
+                continue
+            platforms = []
+            for platform in query.get("platforms") or []:
+                mapped = _PLATFORM_ALIASES.get(str(platform).strip().lower())
+                platforms.append(mapped or platform)
+            normalized_queries.append({**query, "platforms": platforms})
+        data = {**data, "target_search_queries": normalized_queries}
+    return data
