@@ -280,7 +280,7 @@ class GeminiClient:
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "temperature": 0.1,
-                "maxOutputTokens": self.settings.llm_max_output_tokens,
+                "maxOutputTokens": min(self.settings.llm_max_output_tokens, 4096),
             },
         }
         url = (
@@ -346,7 +346,7 @@ class ChatCompletionsClient:
                 {"role": "user", "content": user},
             ],
             "temperature": 0.1,
-            "max_tokens": self.settings.llm_max_output_tokens,
+            "max_tokens": min(self.settings.llm_max_output_tokens, 4096),
             "response_format": {"type": "json_object"},
         }
         body = await _post_with_retry(self.base_url, headers, payload, self.settings)

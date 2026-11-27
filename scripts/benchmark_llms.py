@@ -36,8 +36,8 @@ def rule_passes(data: dict[str, Any]) -> bool:
             len(output.target_search_queries) == 5
             and 1 <= len(output.top_services) <= 5
             and platforms == {"Google", "Facebook", "Instagram", "LinkedIn", "X"}
-            and len(output.seo_improvements.recommended_title) <= 70
-            and len(output.seo_improvements.meta_description) <= 180
+            and len(output.seo_improvements.recommended_title) <= 60
+            and len(output.seo_improvements.meta_description) <= 160
             and all(item.source in {"website", "inferred"} for item in output.top_services)
             and all(
                 item.source == "ai_generated_suggestion"
@@ -53,7 +53,7 @@ def structural_quality(data: dict[str, Any]) -> dict[str, Any]:
     try:
         output = LLMOutput.model_validate(normalize_llm_payload(data))
     except Exception as exc:
-        return {"ok": False, "reason": type(exc).__name__}
+        return {"ok": False, "reason": f"{type(exc).__name__}: {str(exc)[:240]}"}
     competitors = len(output.competitor_analysis.competitors)
     return {
         "ok": True,
@@ -104,6 +104,7 @@ async def benchmark_provider(
         groq_api_key=settings.groq_api_key,
         openrouter_api_key=settings.openrouter_api_key,
         llm_pricing_tier=settings.llm_pricing_tier,
+        llm_max_output_tokens=min(settings.llm_max_output_tokens, 4096),
     )
     client, extractor = get_llm_client(client_settings), WebsiteExtractor(client_settings)
     latencies: list[int] = []
@@ -147,7 +148,7 @@ async def benchmark_provider(
         "calls": calls,
         "successful_calls": first_pass,
         "first_pass_json_rate": round(first_pass / calls, 4) if calls else 0.0,
-        "rule_pass_rate": round(rule_pass / calls, 4) if calls else 0.0,
+        "rule_pass_rate": round(rule_pass / first_pass, 4) if first_pass else 0.0,
         "latency_ms_p50": percentile(latencies, 50),
         "latency_ms_p95": percentile(latencies, 95),
         "input_tokens_total": input_tokens,
@@ -176,16 +177,18 @@ def recommend(metrics: list[dict[str, Any]]) -> dict[str, Any]:
             "status": "not_available",
             "message": "No provider was benchmarked; configure keys and run the script.",
         }
-    for item in measured:
+    eligible = [item for item in measured if item.get("rule_pass_rate", 0) > 0]
+    scoring_pool = eligible or measured
+    for item in scoring_pool:
         item["recommendation_score"] = round(
             0.45 * item["rule_pass_rate"]
             + 0.35 * item["first_pass_json_rate"]
             + 0.20 * (1 / max(item["latency_ms_p50"] or 1, 1)),
             6,
         )
-    winner = max(measured, key=lambda item: item["recommendation_score"])
+    winner = max(scoring_pool, key=lambda item: item["recommendation_score"])
     fallback = max(
-        (item for item in measured if item["provider"] != winner["provider"]),
+        (item for item in scoring_pool if item["provider"] != winner["provider"]),
         key=lambda item: item["recommendation_score"],
         default=None,
     )
@@ -202,7 +205,14 @@ def recommend(metrics: list[dict[str, Any]]) -> dict[str, Any]:
         else None,
         "basis": (
             "Measured first-pass JSON validity, business-rule pass rate, and p50 latency. "
-            "Providers with zero successful calls are excluded. Not a formal accuracy benchmark."
+            "Providers with zero successful calls are excluded; candidates with no rule-passing "
+            "successful output are excluded from primary selection when possible. Not a formal accuracy benchmark."
+        ),
+        "caveat": (
+            "Partial benchmark: repeat with stable provider quotas before treating the primary/fallback "
+            "pair as production-proven."
+            if recommendation_status == "partial"
+            else None
         ),
     }
 
@@ -228,6 +238,7 @@ async def main_async(args: argparse.Namespace) -> None:
         ),
         "sites": args.sites,
         "runs_per_site": args.runs,
+        "max_output_tokens": min(settings.llm_max_output_tokens, 4096),
         "models": metrics,
         "recommendation": recommend(metrics),
     }

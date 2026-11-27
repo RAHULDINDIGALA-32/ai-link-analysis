@@ -20,7 +20,9 @@ class Settings(BaseSettings):
     openrouter_api_key: str | None = None
     openrouter_http_referer: str | None = None
     openrouter_app_name: str = "AI Link Analysis"
-    llm_max_output_tokens: int = 8_192
+    # The default keeps prompt + completion requests below common free-tier TPM limits.
+    # Increase only after checking the selected provider/model quota.
+    llm_max_output_tokens: int = 4_096
     llm_max_retries: int = 2
     llm_timeout_seconds: float = 60.0
     fetch_timeout_seconds: float = 15.0

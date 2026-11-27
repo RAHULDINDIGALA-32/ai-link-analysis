@@ -1,23 +1,51 @@
 # AI Link Analysis API
 
-FastAPI service that safely fetches a public website, extracts grounded content, and returns validated competitor, search-query, SEO, service, and audience analysis.
+FastAPI service that safely fetches a public website and returns validated competitor, search-query, SEO, service, and target-audience analysis. This implementation follows the [Python Practical Test](https://github.com/chivoxai/practical-test/blob/main/link-analysis.md).
 
-The API does not invent search volumes or rankings. Competitors are labelled `ai_generated_suggestion`. Inferred services are labelled `inferred`.
+## Submission placeholders
 
-Live demo URLs are filled after deployment (see [Submission](#submission-checklist)).
+| Item | Value |
+|---|---|
+| Live API | `[DEPLOYED_API_URL]` |
+| Swagger UI | `[DEPLOYED_API_URL]/docs` |
+| Health check | `[DEPLOYED_API_URL]/health` |
+| Repository | `[PUBLIC_GITHUB_REPOSITORY_URL]` |
+| Applicant | `[FULL_NAME]` |
+
+## Features
+
+`POST /link-analysis` accepts a public website URL and returns five required sections:
+
+1. Competitor versus brand comparison.
+2. Five target search queries for Google, Facebook, Instagram, LinkedIn, and X.
+3. SEO keywords, title, meta description, and supporting content.
+4. Up to five top services, labelled `website` or `inferred`.
+5. Target audiences, industries, business types, needs, challenges, and interests.
+
+Search volume and rankings are never invented. Competitors are labelled as `ai_generated_suggestion`.
 
 ## Architecture
 
-```mermaid
-flowchart LR
- A[POST /link-analysis] --> B[Normalize + SSRF guard]
- B --> C[Bounded fetch + redirects]
- C --> D[HTML / metadata / JSON-LD extraction]
- D --> E[Clean and cap content]
- E --> F[JSON-mode LLM]
- F --> G[Pydantic + business-rule validation]
- G --> H[Post-process, cache, response]
+```text
+POST /link-analysis
+  -> URL normalization and SSRF guard
+  -> bounded fetch and redirect validation
+  -> HTML, metadata, JSON-LD, and text extraction
+  -> cleaning and token budget
+  -> Gemini, Groq, or OpenRouter JSON generation
+  -> Pydantic and business-rule validation
+  -> post-processing, cache, and response
 ```
+
+Important modules:
+
+- `app/main.py` – routes, middleware, health endpoint, welcome endpoint, and error envelopes.
+- `app/config.py` – environment-backed configuration.
+- `app/schemas.py` – request, response, and LLM contracts.
+- `app/services/website_extractor.py` – safe HTTP fetching and content extraction.
+- `app/services/llm_service.py` – Gemini, Groq, OpenRouter, and mock adapters.
+- `app/services/analysis_service.py` – orchestration, validation, repair, caching, and metadata.
+- `scripts/benchmark_llms.py` – repeatable provider/model comparison.
 
 ## Setup
 
@@ -28,126 +56,134 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Set `GROQ_API_KEY` in `.env` (recommended). Gemini and OpenRouter keys are optional fallbacks. Then:
+Configure provider credentials only in `.env` or deployment secrets:
 
-```powershell
-uvicorn app.main:app --host 0.0.0.0 --port 4000
+```dotenv
+LLM_PROVIDER=groq
+LLM_MODEL=openai/gpt-oss-20b
+LLM_PRICING_TIER=free_tier
+LLM_MAX_OUTPUT_TOKENS=4096
+GROQ_API_KEY=[GROQ_API_KEY]
+GEMINI_API_KEY=[GEMINI_API_KEY]
+OPENROUTER_API_KEY=[OPENROUTER_API_KEY]
 ```
 
-Open [http://localhost:4000/docs](http://localhost:4000/docs).
-
-Default model: Groq `openai/gpt-oss-20b` (free-tier eligible). Switch with `LLM_PROVIDER` and `LLM_MODEL`.
-
-| Provider | Model used for comparison | Environment key | Request mode |
-|---|---|---|---|
-| Groq | `openai/gpt-oss-20b`, `openai/gpt-oss-120b` | `GROQ_API_KEY` | Chat Completions JSON object |
-| Gemini | `gemini-3.5-flash-lite` | `GEMINI_API_KEY` | `generateContent` JSON MIME |
-| OpenRouter | `openrouter/free` | `OPENROUTER_API_KEY` | Free-model router, JSON object |
-
-Providers receive JSON-object mode only. The output shape is in the prompt. Pydantic validates the result. Native provider JSON Schema APIs are not used.
+Start locally with `uvicorn app.main:app --host 0.0.0.0 --port 4000`.
 
 ## API
 
-**Request:** `POST /link-analysis` with `{"url":"https://example.com"}`.
+### Welcome and health
 
-Send `Cache-Control: no-cache` to skip the in-memory TTL cache.
+`GET /` returns a welcome response with links to the API resources. `GET /health` returns `{"status":"ok"}`.
 
-**Success** includes `brand`, five `analysis` sections, and `meta` (model, tokens, calculated cost, cache flag). Sample: [`docs/samples/shopify-success.json`](docs/samples/shopify-success.json).
+Example root response:
 
-**Errors** use `{ "success": false, "error": { "code", "message", "details" } }`. Codes: `INVALID_URL`, `BLOCKED_URL`, `WEBSITE_UNREACHABLE`, `UNSUPPORTED_CONTENT`, `INSUFFICIENT_CONTENT`, `LLM_ERROR`, `LLM_INVALID_OUTPUT`, `RATE_LIMITED`, `INTERNAL_ERROR`. Sample: [`docs/samples/error-blocked-url.json`](docs/samples/error-blocked-url.json).
-
-```powershell
-curl -s -X POST http://localhost:4000/link-analysis -H "Content-Type: application/json" -d "{\"url\":\"https://www.shopify.com\"}"
-curl -s -X POST http://localhost:4000/link-analysis -H "Content-Type: application/json" -d "{\"url\":\"http://127.0.0.1\"}"
+```json
+{
+  "message": "Welcome to the AI Link Analysis API",
+  "docs": "/docs",
+  "health": "/health",
+  "analysis": {"method": "POST", "path": "/link-analysis"}
+}
 ```
 
-## Security and limits
+### Analysis request
 
-Only HTTP(S), ports 80/443, public DNS answers, and public IPs are accepted. Credentials, localhost, private, loopback, link-local, multicast, reserved, CGNAT, metadata, `.local`, and `.internal` targets are blocked. Redirects are followed manually and re-checked each hop. Bodies are capped at 2 MB. Page text is wrapped as untrusted data in the prompt.
+```json
+{"url":"https://www.shopify.com"}
+```
 
-No headless browser: JS-only pages may return `INSUFFICIENT_CONTENT` or `content_quality: thin`. Cache is process-local. `POST /link-analysis` is limited to 10 requests per IP per minute (`RATE_LIMIT_PER_MINUTE=0` disables it).
+PowerShell:
 
-## LLM research (assignment §6)
+```powershell
+curl.exe -s -X POST http://localhost:4000/link-analysis -H "Content-Type: application/json" -H "Cache-Control: no-cache" -d "{\"url\":\"https://www.shopify.com\"}"
+```
 
-Full write-up: [`docs/llm-research.md`](docs/llm-research.md). Raw partial results: [`docs/benchmark_results.json`](docs/benchmark_results.json).
+Successful responses include `success`, `website`, `brand`, `analysis`, and `meta`. Metadata includes provider, model, prompt version, latency, input/output tokens, pricing tier, estimated cost, cache state, content quality, and notes.
 
-Sources checked **2026-11-27**: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Groq GPT-OSS 20B](https://console.groq.com/docs/model/openai/gpt-oss-20b), [Groq models/rate limits](https://console.groq.com/docs/models), [OpenRouter free models](https://openrouter.ai/collections/free-models), and [OpenRouter free router](https://openrouter.ai/openrouter/free).
+Errors use `{ "success": false, "error": { "code", "message", "details" } }`. Supported categories include invalid URL, blocked URL, inaccessible website, unsupported content, insufficient content, LLM failure, invalid LLM output, rate limiting, and internal failure.
 
-Only free-tier/free-route candidates are configured by default. Free access is quota/rate limited and is not an availability or latency guarantee. The benchmark compares both Groq GPT-OSS sizes; Gemini 2.5 models and OpenRouter paid Llama Scout are not benchmark candidates.
+`Cache-Control: no-cache` bypasses the process-local TTL cache.
 
-### A. Comparison
+## Security and reliability
 
-| Criteria | Groq `openai/gpt-oss-20b` | Groq `openai/gpt-oss-120b` | Gemini `gemini-3.5-flash-lite` | OpenRouter `openrouter/free` |
-|---|---|---|---|---|
-| Free-tier cost / 1M tokens | $0 / $0 | $0 / $0 | $0 / $0 | $0 / $0 |
-| Paid cost / 1M tokens | $0.075 / $0.30 | $0.15 / $0.60 | $0.30 / $2.50 | $0 / $0 |
-| Speed | **Not measured** | **Not measured** | **Not measured** | **Not measured** |
-| Accuracy | **Measured n=1** Shopify: brand, 3 competitors, 5 site services, useful SEO. Manual ~4/5. Not “maximum accuracy”. | **Not measured** | **Not measured** |
-| Context | 131,072 | 1,048,576 | ~1.3M on the model page |
-| JSON | `json_object` + Pydantic | JSON MIME + Pydantic | `json_object` + Pydantic |
-| Cost at Shopify tokens | **Free-tier $0 within quota** | **Free-tier $0 within quota** | **Free-route $0** |
-| Role | Candidate | Candidate | Candidate; dynamic routed model |
+- Only HTTP(S), ports 80/443, and public destinations are accepted.
+- Localhost, private, loopback, link-local, multicast, reserved, CGNAT, metadata, `.local`, and `.internal` targets are blocked.
+- Redirect destinations are revalidated.
+- Response size, redirects, timeouts, content tokens, and output tokens are bounded.
+- Website content is treated as untrusted prompt data.
+- Pydantic validation is applied at request, LLM, and response boundaries.
+- One bounded repair call is used after invalid LLM output.
+- TTL caching and per-IP rate limiting are enabled.
+- API keys and full prompts are not logged.
 
-How metrics are decided:
+JS-only pages can produce thin content or `INSUFFICIENT_CONTENT`; a headless browser is outside this scope.
 
-- **Cost** = selected pricing tier × usage tokens. The default free tier reports $0; the historical Shopify Groq 120B sample is a **$0.00153 paid-tier projection** for 3,064 input + 1,780 output tokens.
-- **Speed** = wall time of a real analysis (fetch + LLM), not brochure tokens/sec.
-- **JSON reliability** = parse + Pydantic + business rules (5 queries, all five platforms, ≤5 services, labelled competitors).
-- **Accuracy** = small manual rubric on real site output (brand, services grounded, competitor relevance, SEO). n=1 until the benchmark runs on more sites.
-- **Selection score** in `scripts/benchmark_llms.py` = `0.45 * rule_pass + 0.35 * json_pass + 0.20 / p50_latency`. Used only on **Measured** rows.
+## LLM comparison and pricing
 
-### B. Selection
+OpenAI and Anthropic are not used. The active free-tier/free-route comparison set is:
 
-**Recommendation is pending a fresh benchmark.** The previous benchmark is invalid for promotion because it used deprecated/paid candidates and had zero successful Gemini/OpenRouter runs.
+| Provider | Model | Structured output | Free input/output per 1M | Paid input/output per 1M |
+|---|---|---|---:|---:|
+| Groq | `openai/gpt-oss-20b` | JSON object + Pydantic | $0 / $0 | $0.075 / $0.30 |
+| Groq | `openai/gpt-oss-120b` | JSON object + Pydantic | $0 / $0 | $0.15 / $0.60 |
+| Gemini | `gemini-3.5-flash-lite` | JSON MIME + Pydantic | $0 / $0 | $0.30 / $2.50 |
+| OpenRouter | `openrouter/free` | JSON object + Pydantic | $0 / $0 | $0 / $0 |
 
-The valid comparison set is Groq `openai/gpt-oss-20b` and `openai/gpt-oss-120b`, Gemini `gemini-3.5-flash-lite`, and OpenRouter `openrouter/free`. All are intended for free-tier/free-route testing; rate limits and availability must be reported separately from quality.
+Runtime defaults to `LLM_PRICING_TIER=free_tier`. Paid values are retained for projections. References: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Groq models](https://console.groq.com/docs/models), and [OpenRouter free models](https://openrouter.ai/collections/free-models/).
 
-### C. Cost optimization (in the app)
+## Benchmark results
 
-Clean HTML, drop duplicate/boilerplate text, cap ~5.5k content tokens (JSON-LD and metadata first), one LLM call, short prompt + JSON object mode, TTL cache, per-IP rate limit, repair only on validation failure, dated price table on real token counts.
+The stored run used five varied sites and one run per site. Costs are calculated at the free tier. This is measured evidence, not a formal accuracy benchmark.
 
-### D. Final recommendation
+| Provider/model | Calls | Successful JSON | JSON rate | Rule-pass rate | p50 | p95 | Cost/1,000 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Gemini `gemini-3.5-flash-lite` | 5 | 4 | 80.00% | 0.00% | 4,833 ms | 5,893.6 ms | $0 |
+| Groq `openai/gpt-oss-20b` | 5 | 3 | 60.00% | 33.33% | 3,053 ms | 4,304.9 ms | $0 |
+| Groq `openai/gpt-oss-120b` | 5 | 1 | 20.00% | 0.00% | 7,905 ms | 7,905 ms | $0 |
+| OpenRouter `openrouter/free` | 5 | 2 | 40.00% | 0.00% | 87,155.5 ms | 143,941.45 ms | $0 |
 
-| | |
-|---|---|
-| Provider / model | Pending fresh benchmark: Groq 20B vs Groq 120B vs Gemini vs OpenRouter free |
-| Tokens | Not measured in this checkout |
-| Cost / analysis | Free tier: $0; paid projections use the tiered registry |
-| Latency | Not measured in this checkout |
-| Fallback | Select a different provider after the benchmark |
-| Third option | OpenRouter `openrouter/free` (dynamic free route) |
-| Balance | Free-tier default → cache → different-provider fallback → rate-limit-aware routing |
+Every candidate was partial. Groq 20B is the provisional primary because it had the best observed latency and rule-pass result in this sample. This is not a maximum-accuracy claim. Select a fallback only after another stable run and manual quality review.
 
-## Tests
+Run the comparison with:
+
+```powershell
+.venv\Scripts\python.exe scripts/benchmark_llms.py --sites https://www.shopify.com https://github.com https://stripe.com https://www.airbnb.com https://www.canva.com --groq-model openai/gpt-oss-20b --groq-model openai/gpt-oss-120b --output docs/benchmark_results.json
+```
+
+The sanitized result is stored in [`docs/benchmark_results.json`](docs/benchmark_results.json). Raw provider error details are intentionally not committed.
+
+## Cost optimization
+
+Content is cleaned and deduplicated before submission; JSON-LD and metadata are prioritized; content and output tokens are capped; one generation call is used; repair is conditional; repeated analyses are cached; requests are rate limited; and free versus paid pricing is explicit.
+
+## Testing
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-## Docker and deploy
+Tests cover URL/SSRF validation, extraction, schema contracts, provider adapters, normalization, caching, rate limiting, root/health routes, and graceful errors.
 
-```powershell
-docker build -t ai-link-analysis .
-docker run --rm -p 4000:4000 --env-file .env ai-link-analysis
-```
+## Deployment
 
-`render.yaml` deploys the same image. Set `GROQ_API_KEY` as a platform secret. Confirm `/health`, `/docs`, a Shopify `POST /link-analysis`, and a blocked `http://127.0.0.1` request from outside your network.
+Build with `docker build -t ai-link-analysis .` and run with `docker run --rm -p 4000:4000 --env-file .env ai-link-analysis`. `render.yaml` provides the Render configuration. Set provider keys as platform secrets.
 
-Manual capture, three-provider benchmark, and screenshot commands: [`docs/manual-verification.md`](docs/manual-verification.md).
+After deployment verify `[DEPLOYED_API_URL]/`, `/health`, `/docs`, a successful Shopify analysis, and a blocked `http://127.0.0.1` request.
 
-## Design limits
+## Manual submission checklist
 
-- No search-volume fields (assignment: do not invent them).
-- Competitors are not verified research.
-- JS-rendered sites may be thin.
-- DNS rebinding: hops are re-resolved; connect-time IP pinning is future hardening.
+- [ ] Run the test suite from a clean environment.
+- [ ] Rerun the benchmark after confirming provider quotas and review the sanitized metrics.
+- [ ] Manually score at least three successful outputs from 1–5 for brand accuracy, grounded services, competitor relevance, SEO usefulness, and audience fit.
+- [ ] Capture Swagger, welcome, health, successful analysis, blocked URL, and test screenshots in `docs/screenshots/`.
+- [ ] Deploy the API and replace all submission placeholders.
+- [ ] Confirm `.env`, API keys, and private URLs are absent from Git history.
+- [ ] Complete the assignment’s social verification steps.
+- [ ] Email `hr@chivoxai.com` with name, live demo, repository, phone, location, discussion slot, LinkedIn, and Instagram links.
 
-## Submission checklist
+## Known limitations
 
-- [ ] Public GitHub repository (no secrets in git history)
-- [ ] Live demo URL, `POST /link-analysis`, `/docs`
-- [ ] Screenshots in `docs/screenshots/` (Swagger, success, error, `pytest`) — commands in [`docs/manual-verification.md`](docs/manual-verification.md)
-- [ ] Follow [Dxora Technologies on LinkedIn](https://www.linkedin.com/company/dxora-technologies) and [CREST on Instagram](https://www.instagram.com/crestspot/)
-- [ ] Email `hr@chivoxai.com` with name, demo, repo, phone, location, discussion slot, LinkedIn, Instagram
+Competitors are AI-generated suggestions, not verified research. OpenRouter free routing may vary by underlying model. Free-tier quotas and latency are provider-dependent. The benchmark sample is small and partial.
 
-Live demo: _not deployed from this checkout yet._
+See [docs/llm-research.md](docs/llm-research.md) and [docs/manual-verification.md](docs/manual-verification.md) for supporting documentation.

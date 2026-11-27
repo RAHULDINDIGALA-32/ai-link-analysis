@@ -19,6 +19,13 @@ def client() -> TestClient:
     return TestClient(app)
 
 
+def test_root_returns_api_welcome(client: TestClient) -> None:
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json()["message"] == "Welcome to the AI Link Analysis API"
+    assert response.json()["analysis"] == {"method": "POST", "path": "/link-analysis"}
+
+
 @pytest.mark.asyncio
 @respx.mock
 async def test_success_and_cache(client: TestClient) -> None:

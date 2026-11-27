@@ -57,6 +57,16 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/", include_in_schema=False)
+async def root() -> dict[str, object]:
+    return {
+        "message": "Welcome to the AI Link Analysis API",
+        "docs": "/docs",
+        "health": "/health",
+        "analysis": {"method": "POST", "path": "/link-analysis"},
+    }
+
+
 @app.post("/link-analysis", response_model=SuccessResponse)
 async def link_analysis(payload: LinkAnalysisRequest, request: Request) -> SuccessResponse:
     request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
